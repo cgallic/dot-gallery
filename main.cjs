@@ -23,7 +23,7 @@ else app.whenReady().then(async()=>{
     return true
   })
   ipcMain.on('dismiss', dismiss)
-  const keys = mac ? ['Command+Shift+G','Command+Option+G'] : ['Control+Alt+G','Control+Alt+Shift+G']
+  const keys = mac ? ['Control+Option+Command+G','Control+Option+Shift+G'] : ['Control+Alt+G','Control+Alt+Shift+G']
   shortcut = keys.find(key=>globalShortcut.register(key,reveal))
   app.on('second-instance',reveal)
   app.on('activate',reveal)

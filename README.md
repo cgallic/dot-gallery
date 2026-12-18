@@ -6,7 +6,7 @@ A spatial window switcher for Apple silicon Macs and Windows. Click the chrome s
 
 Download **Dot-Gallery-mac-arm64.zip** from [Releases](https://github.com/cgallic/dot-gallery/releases). Unzip it, drag Dot Gallery to Applications and open it. This preview is ad hoc signed and has no Apple notarization. If macOS blocks the first launch, review the source and checksum before deciding whether to use **System Settings → Privacy & Security → Open Anyway**.
 
-Allow **Screen & System Audio Recording** for Dot Gallery to show window previews. Quit and reopen the app. Allow **Accessibility** to bring selected windows forward. These permissions are separate from ChatGPT's. Use **Command Shift G** to return to the gallery, or check the shortcut shown in the header if that combination is taken.
+Allow **Screen & System Audio Recording** for Dot Gallery to show window previews. Quit and reopen the app. Allow **Accessibility** to bring selected windows forward. These permissions are separate from ChatGPT's. Use **Control Option Command G** to return to the gallery. If that shortcut is taken, Dot Gallery tries **Control Option Shift G**. The header shows the registered shortcut.
 
 ## Try it with Skydive
 

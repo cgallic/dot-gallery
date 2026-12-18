@@ -44,14 +44,19 @@ function owners() {
     return result
   } finally {release(list)}
 }
-let known=new Map()
+let known=new Map(), requestedScreenAccess=false
 const screenError='Allow Screen Recording for Dot Gallery in System Settings → Privacy & Security, then quit and reopen Dot Gallery.'
 async function windows(){
   if(process.argv.includes('--gallery-smoke')){
     if(!getWindow || ![...owners().values()].includes(process.pid)) throw Error('Native window lookup failed')
     return {cards:[],error:screenError}
   }
-  const permission=systemPreferences.getMediaAccessStatus('screen')
+  let permission=systemPreferences.getMediaAccessStatus('screen')
+  if(permission==='denied' && !requestedScreenAccess){
+    requestedScreenAccess=true
+    cg.func('bool CGRequestScreenCaptureAccess()')()
+    permission=systemPreferences.getMediaAccessStatus('screen')
+  }
   if(permission==='denied'||permission==='restricted'){
     known.clear()
     return {cards:[],error:screenError}
