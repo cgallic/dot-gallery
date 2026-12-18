@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "electron": "41.7.1",
+    "koffi": "2.16.4"
+  },
+  "name": "dot-gallery",
+  "version": "0.1.0",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "productName": "Dot Gallery",
+  "license": "MIT"
+}

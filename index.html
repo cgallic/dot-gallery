@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; style-src 'self' 'unsafe-inline'; connect-src 'none'">
+<title>Dot Gallery</title><link rel="stylesheet" href="style.css">
+</head><body>
+<header><strong><svg width="32" height="32" viewBox="0 0 32 32"><path fill="currentColor" d="M1 5L16 15 31 5 16 24Z M6 18L16 26 26 18 16 31Z"/></svg>Dot Gallery</strong>
+<input id="search" type="search" placeholder="Find a window" aria-label="Find a window">
+<span id="hotkey"></span><button id="refresh" title="Refresh windows" aria-label="Refresh windows">↻</button></header>
+<main><div id="status" role="status">Gathering windows…</div>
+<section id="wall" aria-label="Window gallery"></section>
+<nav><button id="prev" aria-label="Previous window">←</button><button id="compare">Compare</button><button id="open">Open window ↗</button><button id="next" aria-label="Next window">→</button></nav>
+<form id="builder" hidden>
+<input id="taskName" placeholder="Name this task" aria-label="Task name" maxlength="40" required>
+<button type="button" id="discard">Cancel</button><button id="create">Save task</button>
+</form>
+</main>
+<footer>
+<div id="tasks">
+<select id="task" aria-label="Current task"><option value="">All windows</option></select>
+<button id="newTask" title="Group windows for this session">+ New task</button>
+<button id="forget" title="Remove task without closing its windows" aria-label="Remove task" hidden>×</button>
+</div>
+<button id="orb" title="Browse windows" aria-label="Toggle window overview"><canvas id="dot" width="300" height="300"></canvas></button>
+<button id="draw">Shape Dot</button></footer>
+<dialog aria-labelledby="shapeTitle"><h2 id="shapeTitle">Shape Dot</h2><p>Draw a silhouette in one stroke.</p><canvas id="pad" aria-label="Draw a silhouette" width="280" height="280"></canvas>
+<div><button id="reset">Sphere</button><button id="cancel">Cancel</button><button id="apply" disabled>Use shape</button></div></dialog>
+<script src="dot.js"></script><script src="ui.js"></script></body></html>

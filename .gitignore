@@ -1,0 +1,6 @@
+node_modules/
+*.patch
+*.png
+!icon.png
+dist/
+.DS_Store
