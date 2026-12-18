@@ -8,6 +8,15 @@
 <span id="hotkey"></span><button id="refresh" title="Refresh windows" aria-label="Refresh windows">↻</button></header>
 <main><div id="status" role="status">Gathering windows…</div>
 <section id="wall" aria-label="Window gallery"></section>
+<section id="dotTasks" aria-label="Dots tasks" hidden></section>
+<div id="dotOptions" hidden><button id="toggleDots">Enable Dots</button><button hidden id="copyPrompt">Copy Dot prompt</button><button id="showSkill">Show local skill</button></div>
+<div id="targets" hidden>
+<button id="launchSkydive" hidden>Open Skydive</button>
+<button id="backToList">Back to list</button>
+<button id="clearTargets">Clear selection</button>
+<button id="comparePair">Compare selected</button>
+<button id="openTarget">Open selected</button>
+</div>
 <nav><button id="prev" aria-label="Previous window">←</button><button id="compare">Compare</button><button id="open">Open window ↗</button><button id="next" aria-label="Next window">→</button></nav>
 <form id="builder" hidden>
 <input id="taskName" placeholder="Name this task" aria-label="Task name" maxlength="40" required>
@@ -15,6 +24,11 @@
 </form>
 </main>
 <footer>
+<div id="modes" role="group" aria-label="View">
+<button id="gallery">Gallery</button>
+<button id="skydive">Skydive mode</button>
+<button id="dots">Dots</button>
+</div>
 <div id="tasks">
 <select id="task" aria-label="Current task"><option value="">All windows</option></select>
 <button id="newTask" title="Group windows for this session">+ New task</button>

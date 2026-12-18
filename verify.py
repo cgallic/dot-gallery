@@ -17,7 +17,7 @@ if len(sys.argv)>1:
 else:
  with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile, sync_playwright() as pw:
   fixture=subprocess.Popen([sys.executable,__file__,'fixture'])
-  proc=subprocess.Popen([r'node_modules\electron\dist\electron.exe','.', '--user-data-dir='+profile,'--remote-debugging-port=19876'])
+  proc=subprocess.Popen([r'node_modules\electron\dist\electron.exe','.', '--user-data-dir='+profile,'--remote-debugging-port=19876'],env=dict(os.environ,USERPROFILE=profile,HOME=profile))
   try:
    for i in range(30):
     time.sleep(.5)
@@ -78,11 +78,33 @@ else:
     p.mouse.move(r['x']+x,r['y']+y,steps=6)
     if not j:p.mouse.down()
    p.mouse.up();p.click('#apply',timeout=2000);shot('custom')
+   p.click('#skydive')
+   p.fill('#search','Gallery QA')
+   assert not p.evaluate('desktop.getDots().then(s=>s.enabled)')
+   for title in members:p.get_by_title(title,exact=True).click()
+   p.click('#comparePair')
+   assert p.locator('.pair .card').evaluate_all("cards=>cards.map(c=>c.title)")==members
+   shot('skydive-pair')
+   p.click('#dots')
+   p.click('#toggleDots')
+   until('desktop.getDots().then(s=>s.enabled)')
+   for status,label in [('working','Working'),('approval','Approval needed'),('completed','Completed'),('interrupted','Interrupted')]:
+    subprocess.run([sys.executable,'skill/dot-gallery/report.py','qa',status,'Review draft'],env=dict(os.environ,USERPROFILE=profile,HOME=profile),check=True)
+    until(f"document.querySelector('#dotTasks').textContent.includes('{label}')")
+    if status=='approval':shot('dots-approval')
+   subprocess.run([sys.executable,'skill/dot-gallery/report.py','second','approval','Another task'],env=dict(os.environ,USERPROFILE=profile,HOME=profile),check=True)
+   until("document.querySelector('#status').textContent.includes('Another task')")
+   p.click('#toggleDots')
+   until('desktop.getDots().then(s=>!s.enabled && !s.tasks.length)')
+   print('Skydive selection, local Dots updates and disable passed')
+   p.click('#skydive')
+   p.fill('#search','Gallery QA')
+   p.get_by_title(members[1],exact=True).click()
    gallery=reveal()
-   hwnd,owner=map(int,p.locator('.active').get_attribute('data-id').split('-'))
+   hwnd,owner=map(int,p.get_by_title(members[1],exact=True).get_attribute('data-id').split('-'))
    assert owner==fixture.pid
    print('pre',ctypes.windll.user32.GetForegroundWindow(),hwnd,p.evaluate('document.hasFocus()'))
-   p.click('#open')
+   p.click('#openTarget')
    for _ in range(100):
     if not user.IsWindowVisible(gallery) and user.GetForegroundWindow()==hwnd:break
     time.sleep(.05)

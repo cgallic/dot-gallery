@@ -23,7 +23,7 @@ main{display:grid;grid-template-rows:minmax(38px,auto) 1fr 58px;min-height:0}
 .caption{padding:10px 16px;text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .caption img{width:22px;vertical-align:middle;margin-right:10px}
 .pair .card{width:46%;left:3%;transform:translateX(calc(var(--d)*104%))}
-#wall.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:6px 6vw 26px;overflow:auto;transform-style:flat}
+#wall.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:6px 6vw 26px;overflow:auto;transform-style:flat}
 .grid .card{position:relative;inset:auto;width:100%;height:30vh;transform:none;box-shadow:none}
 nav,footer{justify-content:center;position:relative}
 #open,#apply,#create{background:#ffbd98;color:#201912;font-weight:600}
@@ -36,6 +36,22 @@ footer{flex-direction:column;gap:0;padding-bottom:10px}
 #tasks,#builder{display:flex;align-items:center;gap:8px;justify-content:center}
 #tasks{position:absolute;left:3vw;font-size:13px}
 #tasks>*{padding:8px 11px}
+#modes,#targets,#dotOptions{display:flex;align-items:center;justify-content:center;gap:10px}
+#modes{position:absolute;right:3vw;font-size:13px;border:1px solid #ffffff26;padding:3px;border-radius:28px;background:#17191faa;gap:0}
+#modes button{padding:9px 12px;background:none;border:0;color:#bbbfc9}
+#modes button:hover{color:white}
+#modes [aria-pressed=true]{background:#393941;color:#ffcbac}
+#targets,#dotOptions{position:relative}
+#status{max-height:14vh;overflow:auto}
+#orb:disabled{opacity:1}
+#comparePair,#toggleDots{color:#ffcbac}
+.number{position:absolute;top:10px;left:10px;font-size:15px;border-radius:8px;padding:5px 10px;background:#ffbd98;color:#16171a;font-weight:600}
+#dotTasks{overflow:auto;min-height:0;padding:8px max(5vw, (100vw - 740px)/2)}
+#dotTasks p{text-align:center;max-width:400px;margin:8vh auto;line-height:1.6;color:#e4e7ed}
+#dotTasks button{width:100%;display:flex;gap:14px;align-items:center;text-align:left;padding:14px 18px;border-radius:14px;margin-bottom:8px;overflow-wrap:anywhere}
+#dotTasks button[aria-pressed=true]{border-color:#ffbd98}
+#dotTasks b{margin-left:auto;white-space:nowrap;color:#ffcbac;font-size:13px}
+#dotTasks time{white-space:nowrap;color:#b5bbc5;font-size:12px}
 #task{width:clamp(125px,16vw,210px);background:#191c22;color:inherit;border:1px solid #ffffff24;border-radius:22px;font:inherit;text-overflow:ellipsis;cursor:pointer}
 .card[aria-pressed]{border-color:#ffffff24}
 .card[aria-pressed=true]{border-color:#ffbd98;box-shadow:0 0 0 2px #ffbd98}

@@ -4,7 +4,7 @@
     "koffi": "2.16.4"
   },
   "name": "dot-gallery",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "main": "main.cjs",
   "scripts": {
     "start": "electron ."

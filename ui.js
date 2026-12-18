@@ -6,8 +6,127 @@ let custom = JSON.parse(localStorage.getItem('dot') || 'null'), lastShape
 // Native window IDs belong to this session. Forget them on close and reload.
 const tasks = new Map(), task = $('task'), nameInput = $('taskName')
 let draft = null, serial = 0
+let view='gallery', targets=[], comparing=false, launchHint=''
+let numbers=new Map(), nextNumber=1
+let dots={enabled:false,tasks:[]}, activeDot, dotsError='', dotsRevision=0
+const modes=['gallery','skydive','dots']
+const shapes={working:'ring',approval:'split',completed:'sphere',interrupted:[[.5,0],[1,.5],[.5,1],[0,.5],[.5,0]]}
+const states={working:'Working',approval:'Approval needed',completed:'Completed',interrupted:'Interrupted'}
+function morph(shape){
+  if(shape===lastShape)return
+  window.morphDot?.(shape)
+  lastShape=shape
+}
+function receiveDots(state){
+  dotsRevision++
+  dots=state
+  dotsError=''
+  if(view==='dots') render()
+}
+async function syncDots(enabled){
+  const revision=dotsRevision
+  $('toggleDots').disabled=true
+  try{
+    const result=enabled===undefined ? await desktop.getDots() : await desktop.setDots(enabled)
+    if(revision===dotsRevision) receiveDots(result)
+  }catch{
+    dotsError='Could not read Dots settings. Try again.'
+    if(view==='dots') render()
+  }finally{$('toggleDots').disabled=false}
+}
+function showDots(){
+  const panel=$('dotTasks')
+  const list=dots.enabled?dots.tasks:[]
+  const current=list.find(t=>t.id===activeDot)||list[0]
+  if(current?.id!==activeDot) activeDot=undefined
+  $('copyPrompt').hidden=!dots.enabled
+  $('toggleDots').textContent=dots.enabled?'Disable Dots':'Enable Dots'
+  $('toggleDots').setAttribute('aria-pressed',String(!!dots.enabled))
+  $('status').textContent=dotsError || (current ? states[current.status]+' · '+current.title :
+    dots.enabled?'Waiting for Dots tasks':'Dots is off')
+  morph(shapes[current?.status]||custom||'sphere')
+  const focusId=panel.contains(document.activeElement)?document.activeElement.dataset.taskId:null
+  panel.replaceChildren()
+  if(!list.length){
+    const note=document.createElement('p')
+    note.textContent=dots.enabled?'Copy the prompt, paste it into your ChatGPT Dot and add your task. Your Dot needs this connected computer and Python 3. Only reported updates appear here.':'Enable Dots to follow task progress on the sphere. Skydive mode works independently.'
+    panel.append(note)
+  }
+  for(const item of list){
+    const row=document.createElement('button'), badge=document.createElement('b'), time=document.createElement('time')
+    row.dataset.taskId=item.id
+    row.setAttribute('aria-pressed',String(item===current))
+    badge.textContent=states[item.status]
+    const date=new Date(item.updatedAt)
+    if(Number.isFinite(+date)) time.textContent=date.toLocaleString()
+    row.append(item.title,badge,time)
+    row.onclick=()=>{activeDot=activeDot===item.id?undefined:item.id;showDots()}
+    panel.append(row)
+    if(row.dataset.taskId===focusId) row.focus({preventScroll:true})
+  }
+}
+$('copyPrompt').onclick=async()=>{
+  try {
+    if(await desktop.copyPrompt()){
+      $('status').textContent='Copied · Paste into your connected Dot and add your task'
+      return
+    }
+  } catch {}
+  $('status').textContent='Could not copy. Open the local skill for instructions.'
+}
+$('toggleDots').onclick=()=>syncDots(!dots.enabled)
+$('showSkill').onclick=async()=>{
+  try{if(await desktop.showSkill()!==false)return}catch{}
+  dotsError='Could not locate the local skill.'
+  showDots()
+}
+desktop.onDots?.(receiveDots)
+function changeView(mode){
+  view=mode
+  targets=[]
+  comparing=false
+  launchHint=''
+  search.value=''
+  pinned=null
+  overview=false
+  render()
+  if(mode==='dots') syncDots()
+  else refresh()
+}
+for(const mode of modes) $(mode).onclick=()=>changeView(mode)
+$('clearTargets').onclick=()=>{targets=[];render()}
+$('comparePair').onclick=()=>{comparing=true;render()}
+$('backToList').onclick=()=>{comparing=false;targets=[];search.value='';render()}
+$('openTarget').onclick=()=>openWindow(targets[0])
+$('launchSkydive').onclick=async()=>{
+  let opened=false
+  try{opened=await desktop.launchSkydive()}catch{}
+  launchHint=opened?'':'Select Skydive in ChatGPT or use your Skydive shortcut.'
+  if(view==='skydive')render()
+}
+function chooseTarget(id){
+  launchHint=''
+  if(comparing)return openWindow(id)
+  if(targets.includes(id)) targets=targets.filter(x=>x!==id)
+  else if(targets.length<2) targets.push(id)
+  render()
+}
+function showTargets(){
+  $('launchSkydive').hidden=!desktop.mac
+  $('clearTargets').hidden=$('comparePair').hidden=$('openTarget').hidden=comparing
+  $('backToList').hidden=!comparing
+  $('clearTargets').disabled=!targets.length
+  $('comparePair').disabled=targets.length!==2
+  $('openTarget').disabled=targets.length!==1
+  const order=targets.map(id=>'#'+numbers.get(id)).join(' → ')
+  return launchHint || (comparing ? order+' · Select a window to open it' :
+    targets.length===2 ? order+' · Compare selected or clear selection' :
+    targets.length ? order+' · Open selected or choose another window to compare' :
+    'Skydive mode · Choose one window to open or two to compare')
+}
 function visible() {
-  const members = draft ? null : tasks.get(task.value)
+  if(view==='skydive' && comparing) return targets.map(id=>cards.find(c=>c.id===id))
+  const members = draft || view!=='gallery' ? null : tasks.get(task.value)
   return cards.filter(c=>(!members || members.has(c.id)) && c.title.toLowerCase().includes(search.value.trim().toLowerCase()))
 }
 function updateTasks(){
@@ -57,26 +176,34 @@ $('builder').onsubmit=e=>{
   switchTask()
 }
 function render(){
+  const sky=view==='skydive', isDots=view==='dots'
+  for(const mode of modes) $(mode).setAttribute('aria-pressed',String(view===mode))
+  $('modes').hidden=!!draft
+  $('targets').hidden=!sky
+  $('dotTasks').hidden=$('dotOptions').hidden=!isDots
+  wall.hidden=isDots
+  search.hidden=isDots||comparing
+  $('draw').hidden=view!=='gallery'
+  $('orb').disabled=!!draft||isDots
+  $('orb').setAttribute('aria-label',sky?'Return to gallery':'Toggle window overview')
+  document.querySelector('nav').hidden=$('tasks').hidden=!!draft||view!=='gallery'
+  if(isDots){wall.replaceChildren();showDots();return}
   const list = visible()
   $('builder').hidden=!draft
-  document.querySelector('nav').hidden=$('tasks').hidden=!!draft
-  $('orb').disabled=$('draw').disabled=!!draft
+  $('draw').disabled=!!draft
   $('forget').hidden=!task.value
   if(draft) nameInput.oninput()
   if (!list.some(c=>c.id===selected)) selected = list[0]?.id
   if (!list.some(c=>c.id===pinned) || pinned===selected) pinned=null
   const i = list.findIndex(c=>c.id===selected)
-  const shape = overview ? 'ring' : pinned ? 'split' : custom || 'sphere'
-  if (shape!==lastShape) {
-    window.morphDot?.(shape)
-    lastShape=shape
-  }
+  morph(sky ? (comparing?'split':'ring') : overview ? 'ring' : pinned ? 'split' : custom || 'sphere')
+  const targetHint=sky?showTargets():''
   const status = !list.length ? (cards.length?'No matching windows':'No windows available · Refresh to try again') :
     draft ? 'Choose windows for this session · '+draft.size+' selected' :
     overview ? list.length+' windows · Select one to bring it to the stage' :
     pinned ? 'Comparing · Use the arrows to change the right window' :
     (i+1)+'  /  '+list.length+'   ·   '+(custom?'Custom Dot':'Dot')+' opens the overview'
-  const message = accessMessage || status
+  const message = [accessMessage,sky && (list.length||launchHint) ? targetHint : !accessMessage && status].filter(Boolean).join(' · ')
   if ($('status').textContent !== message) $('status').textContent = message
   $('orb').setAttribute('aria-pressed',String(overview))
   $('compare').setAttribute('aria-pressed',String(!!pinned))
@@ -84,17 +211,18 @@ function render(){
   $('compare').disabled = list.length<2
   $('open').disabled = !selected
   $('prev').disabled = $('next').disabled = list.length<(pinned?3:2)
-  wall.className=overview?'grid':pinned?'pair':''
+  wall.className=sky?(comparing?'pair':'grid'):overview?'grid':pinned?'pair':''
   const unused = new Map([...wall.children].map(el=>[el.dataset.id,el]))
   list.forEach((card,j)=>{
     let d=j-i
     if(list.length>2 && Math.abs(d)>list.length/2) d-=Math.sign(d)*list.length
-    if(!overview && (pinned ? card.id!==pinned && card.id!==selected : Math.abs(d)>1)) return
+    if(!sky && !overview && (pinned ? card.id!==pinned && card.id!==selected : Math.abs(d)>1)) return
     let el=unused.get(card.id)
     if(!el){
       el=document.createElement('button')
       el.dataset.id=card.id
       el.onclick=()=>{
+        if(view==='skydive')return chooseTarget(card.id)
         if(draft){
           if(!draft.delete(card.id)) draft.add(card.id)
           render()
@@ -106,13 +234,15 @@ function render(){
       wall.append(el)
     }
     unused.delete(card.id)
-    if(draft) el.setAttribute('aria-pressed',String(draft.has(card.id)))
+    if(sky&&!comparing) el.setAttribute('aria-pressed',String(targets.includes(card.id)))
+    else if(draft) el.setAttribute('aria-pressed',String(draft.has(card.id)))
     else el.removeAttribute('aria-pressed')
-    el.className='card'+(selected===card.id?' active':'')
-    el.style.setProperty('--d',pinned?Number(selected===card.id):d)
+    el.disabled=sky&&!comparing&&targets.length===2&&!targets.includes(card.id)
+    el.className='card'+(!sky&&selected===card.id?' active':'')
+    el.style.setProperty('--d',sky?j:pinned?Number(selected===card.id):d)
     el.title=card.title
-    el.setAttribute('aria-label',card.title)
-    el.setAttribute('aria-current',String(card.id===selected))
+    el.setAttribute('aria-label',sky?'Window '+numbers.get(card.id)+' · '+card.title:card.title)
+    el.setAttribute('aria-current',String(!sky&&card.id===selected))
     const preview=document.createElement(card.image?'img':'span')
     preview.className='preview'
     if(card.image){preview.src=card.image;preview.alt=''}
@@ -122,11 +252,18 @@ function render(){
     if(card.icon){const icon=new Image();icon.src=card.icon;icon.alt='';label.append(icon)}
     label.append(card.title)
     el.replaceChildren(preview,label)
+    if(sky){
+      const number=document.createElement('span')
+      number.className='number'
+      el.dataset.number=number.textContent=String(numbers.get(card.id))
+      el.append(number)
+    }else delete el.dataset.number
   })
   unused.forEach(el=>el.remove())
-  if(overview && list.some((c,i)=>wall.children[i]?.dataset.id!==c.id)) [...wall.children].sort((a,b)=>list.findIndex(c=>c.id===a.dataset.id)-list.findIndex(c=>c.id===b.dataset.id)).forEach(el=>wall.append(el))
+  if((overview||sky) && list.some((c,i)=>wall.children[i]?.dataset.id!==c.id)) [...wall.children].sort((a,b)=>list.findIndex(c=>c.id===a.dataset.id)-list.findIndex(c=>c.id===b.dataset.id)).forEach(el=>wall.append(el))
 }
 async function refresh(){
+  if(view==='dots')return syncDots()
   if(busy)return
   busy=true
   try {
@@ -135,10 +272,13 @@ async function refresh(){
     const incoming=data.cards || []
     cards=cards.filter(c=>incoming.some(x=>x.id===c.id)).map(c=>incoming.find(x=>x.id===c.id))
     cards.push(...incoming.filter(c=>!cards.some(x=>x.id===c.id)))
+    for(const {id} of cards) if(!numbers.has(id)) numbers.set(id,nextNumber++)
+    targets=targets.filter(id=>cards.some(c=>c.id===id))
+    if(targets.length!==2) comparing=false
     if (!accessMessage) updateTasks()
     $('hotkey').textContent=data.shortcut?data.shortcut.replace('Control','Ctrl').split('+').join(' + '):'Shortcut unavailable'
-    render()
-  }catch(e){$('status').textContent='Could not refresh windows. Try again.';console.error(e)}
+    if(view!=='dots')render()
+  }catch(e){if(view!=='dots') $('status').textContent='Could not refresh windows. Try again.';console.error(e)}
   finally{busy=false}
 }
 async function openWindow(id){
@@ -164,18 +304,20 @@ $('compare').onclick=()=>{
   if(pinned){pinned=null;render()}
   else {const left=selected;move(1);pinned=left;render()}
 }
-$('orb').onclick=()=>{pinned=null;overview=!overview;render()}
+$('orb').onclick=()=>{if(view==='skydive')return changeView('gallery');pinned=null;overview=!overview;render()}
 search.oninput=()=>{pinned=null;render()}
 document.onkeydown=e=>{
   if(modal.open)return
   if(e.key==='Escape'){
     if(search.value){search.value='';render()}
+    else if(comparing) $('backToList').click()
+    else if(view!=='gallery') changeView('gallery')
     else if(draft) switchTask()
     else if(overview || pinned){overview=false;pinned=null;render()}
     else desktop.dismiss()
     return
   }
-  if(draft || e.target===task)return
+  if(draft || e.target===task || view!=='gallery')return
   if(e.target===search && e.key!=='Enter')return
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(e.key==='ArrowRight'?1:-1);wall.querySelector('.active')?.focus()}
   if(e.key==='Enter' && e.target.tagName!=='BUTTON')openWindow(selected)
@@ -216,5 +358,5 @@ $('cancel').onclick=()=>modal.close()
 desktop.onRefresh(refresh)
 window.addEventListener('focus',refresh)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh()})
-setInterval(()=>{if(!document.hidden && !modal.open) refresh()},5000)
+setInterval(()=>{if(view!=='dots' && !document.hidden && !modal.open) refresh()},5000)
 refresh()

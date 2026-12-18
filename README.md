@@ -8,11 +8,21 @@ Download **Dot-Gallery-mac-arm64.zip** from [Releases](https://github.com/cgalli
 
 Allow **Screen & System Audio Recording** for Dot Gallery to show window previews. Quit and reopen the app. Allow **Accessibility** to bring selected windows forward. These permissions are separate from ChatGPT's. Use **Control Option Command G** to return to the gallery. If that shortcut is taken, Dot Gallery tries **Control Option Shift G**. The header shows the registered shortcut.
 
-## Try it with Skydive
+## Skydive mode
 
-Open two documents and bring Dot Gallery forward. In ChatGPT's Skydive, try “Click Compare in Dot Gallery. Use the right arrow until my second document is on the right. Open that document.” Skydive operates the visible controls. This independent project does not embed ChatGPT or access its sessions.
+Open two documents. Select **Skydive mode** to see numbered windows. On Mac, **Open Skydive** asks macOS to open Skydive by name. If it can't, select Skydive in ChatGPT or use your [Skydive shortcut](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac). Use the numbers you see in a request like this one.
 
-**New task** groups windows for the current session. Comparison shows periodically refreshed previews. Select a preview to work in the actual app. Window images stay in memory. Only your custom shape is saved by the gallery. Other screen-sharing software can see what's visible.
+> In Dot Gallery, click window 3, then window 1. Click Compare selected. Open the right preview.
+
+Choose a single window and press **Open selected** to skip comparison. The numbers stay with open windows as you filter. Skydive uses the visible controls. No Dots account, local reporter or background connection is required.
+
+## Optional Dots updates
+
+Select **Dots → Enable Dots → Copy Dot prompt**. Paste into a [ChatGPT Dot](https://learn.chatgpt.com/docs/dots) connected to this computer, then append a task. The prompt points to the bundled [local skill](skill/dot-gallery/SKILL.md). It needs Python 3, local execution and access to the same home folder. **Show local skill** reveals the files. Skydive can stay closed.
+
+The sphere follows the latest report in Dots view. Select a task to follow it, then select it again to resume automatic updates. A ring means working, a split sphere means approval requested, a sphere means completed and a diamond means interrupted. Approve actions in the originating conversation. Reports never authorize anything.
+
+This is an opt-in local inbox. It receives only explicitly reported updates, with no access to private ChatGPT sessions or Activity View. Any program running as your user can write a report. The inbox stores up to 32 IDs, generic titles, statuses and timestamps in `~/.dot-gallery`. Active reports go stale after 15 minutes. Reports expire after 24 hours when the gallery next checks. Disabling Dots clears the reports. Gallery window groups last for the session, previews stay in memory, and custom shapes persist locally.
 
 ## Build
 
